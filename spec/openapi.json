@@ -4713,7 +4713,7 @@
             "name": "residency",
             "in": "query",
             "required": false,
-            "description": "A data residency region, as companies write it (EU, US, UK...); exact, case-insensitive.",
+            "description": "A data residency region, as companies write it (for example EU, US or UK); exact, case-insensitive.",
             "schema": {
               "type": "string"
             }
