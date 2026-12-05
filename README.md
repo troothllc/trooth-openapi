@@ -101,6 +101,10 @@ Report a vulnerability through the [Vulnerability Disclosure Policy](https://tro
 
 Nothing described here takes a credential, so there is no key to leak through it. Every operation reads data already public to any browser.
 
+## What these two files do not describe
+
+api.trooth.co answers more routes than `spec/openapi.yaml` describes. Two more contracts are served by trooth.co: [trooth.co/openapi/network.json](https://trooth.co/openapi/network.json) (the Network tools as HTTP operations) and [trooth.co/openapi/semanto.json](https://trooth.co/openapi/semanto.json) (Semanto). Every route api.trooth.co answers is listed, with its method and path but no request or response schema, in its route inventory at [api.trooth.co/openapi.json](https://api.trooth.co/openapi.json). The routes the docs teach that no contract describes yet, among them `POST /public/trust/{slug}/agent-subscribe`, `POST /v1/evidence/webhook` and `POST /a2a/v1`, are listed by name at [trooth.co/docs/api](https://trooth.co/docs/api).
+
 ## Links
 
 - The contract: [trooth.co/openapi.json](https://trooth.co/openapi.json)
