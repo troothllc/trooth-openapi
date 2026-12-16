@@ -125,7 +125,7 @@
                 },
                 "profileUrl": {
                   "type": "string",
-                  "description": "The company's public Trust Profile page."
+                  "description": "The company's public Official Record page."
                 },
                 "select": {
                   "type": "string",
@@ -219,7 +219,7 @@
           "canonicalUrl": {
             "type": "string",
             "pattern": "^https://trooth\\.co/network/company/[a-z0-9-]+$",
-            "description": "The company's public Trust Profile page, the human-readable form of this record."
+            "description": "The company's public Official Record page, the human-readable form of this record."
           },
           "tagline": {
             "$ref": "#/components/schemas/NetworkProfileV2_nullableString",
@@ -810,7 +810,7 @@
                   "attested": {
                     "type": "integer",
                     "minimum": 0,
-                    "description": "Facts a named counterparty stated."
+                    "description": "Facts a named partner stated."
                   },
                   "declared": {
                     "type": "integer",
@@ -2149,7 +2149,7 @@
           },
           "canonicalUrl": {
             "type": "string",
-            "description": "The company's public Trust Profile page."
+            "description": "The company's public Official Record page."
           },
           "markdownUrl": {
             "type": "string",
@@ -2293,7 +2293,7 @@
           "attested",
           "declared"
         ],
-        "description": "Added 2026-10-16 (record contract, https://trooth.co/methodology#record-reading). witnessed: Trooth observed it (only the witness statement is signed). public_record: read from a public registry. attested: a named counterparty stated it. declared: the company stated it."
+        "description": "Added 2026-10-16 (record contract, https://trooth.co/methodology#record-reading). witnessed: Trooth observed it (only the witness statement is signed). public_record: read from a public registry. attested: a named partner stated it. declared: the company stated it."
       },
       "NetworkProfileV2_witnessedValue": {
         "type": [
@@ -2516,7 +2516,7 @@
           "canonicalUrl": {
             "type": "string",
             "pattern": "^https://trooth\\.co/network/company/[a-z0-9-]+$",
-            "description": "The company's public Trust Profile page, the human-readable form of this record."
+            "description": "The company's public Official Record page, the human-readable form of this record."
           },
           "tagline": {
             "$ref": "#/components/schemas/NetworkProfileV2_nullableString",
