@@ -4,11 +4,11 @@ The OpenAPI 3.1 contracts for Trooth's two public hosts, trooth.co and api.troot
 
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1-0B0B0B)](https://trooth.co/openapi.json) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-0B0B0B)](LICENSE) [![Docs](https://img.shields.io/badge/docs-trooth.co%2Fdocs%2Fapi-0B0B0B)](https://trooth.co/docs/api)
 
-Trooth operates the Trooth Network: one public, signed, machine-readable record per company, carrying its identity, products and demos, commercial terms, domain and marketing links, people, documents, security and privacy posture, AI practices, procurement terms and relationships. It is Trooth's only product and it is free.
+Trooth builds Semanto: one signed, machine-readable copy of a company's public website facts (identity, products, pricing, policies, contacts, and security details), checked directly against the company's DNS key. Starting with Semanto is free.
 
-DNS says where a company is. A TLS certificate says the connection is authentic. The Trooth Network says who the company is and what it does with your data.
+DNS says where a company is. A TLS certificate says the connection is authentic. Semanto gives AI assistants and developers the signed company facts themselves.
 
-> **Is your company on the Trooth Network?** Any company can publish one free, public record that buyers, and the AI assistants they use, read directly. **[Claim your company's record](https://trooth.co/signup)** · [See an example](https://trooth.co/network/company/trooth)
+> **Publish your company's signed copy with Semanto.** Any company can publish one free, DNS-signed copy of its website facts that AI assistants read directly. **[Start with Semanto](https://trooth.co/get-started)** · [See Trooth's signed copy](https://trooth.co/network/company/trooth/signed)
 
 **Trooth witnesses and dates facts. It does not grade, rate or rank anyone.**
 
@@ -38,7 +38,7 @@ The contact block names Trooth developer support, developers@trooth.co and [troo
 
 | Operation | Path | What the document says it returns |
 |---|---|---|
-| `get_api_network_profile` | `/api/network/profile?q=` | The canonical published profile for one company, keyed by domain or slug, with the witness facts: the `standing` field (the API's name for the witnessed state), `lastWitnessed`, `firstWitnessedAt`, the unbroken run of Trooth's own hourly readings, and `checksPassed` out of `checksRun` (checks that read as expected, out of checks run). Answers `{ found: false }` with 200 when nothing is published, 400 when `q` is missing. Edge-cached 120 seconds. Limited to 600 requests a minute and 20,000 an hour per client network; over either, 429 with `Retry-After`. |
+| `get_api_company` | `/api/company?q=` | The canonical signed record for one company (legacy alias `/api/network/profile` remains supported), keyed by domain or slug, with the witness facts: the `standing` field (the API's name for the witnessed state), `lastWitnessed`, `firstWitnessedAt`, the unbroken run of Trooth's own hourly readings, and `checksPassed` out of `checksRun` (checks that read as expected, out of checks run). Answers `{ found: false }` with 200 when nothing is published, 400 when `q` is missing. Edge-cached 120 seconds. Limited to 600 requests a minute and 20,000 an hour per client network; over either, 429 with `Retry-After`. |
 | `get_api_network_search` | `/api/network/search` | Discovery by several criteria over the published companies: free text, industry, HQ country, data residency region, deployment model, product name, whether Trooth holds a witnessed reading, and changes since a date. A company that published nothing for a filtered field is absent, which is not a no. Witnessed first, then the most recent reading, then name; never by a figure. Cursor pagination only. Edge-cached 60 seconds with a 300 second stale-while-revalidate window. |
 | `post_api_network_batch` | `/api/network/batch` | Up to 25 companies in one request, each a domain, a slug, or `{ q, pin }` with a record digest from an earlier read. Each result says listed, not_listed, withheld or unavailable, with the record's version and SHA-256 digest and `pin.changed` when a pin was sent. Changes nothing, so repeating it is always safe. Never cached. |
 | `get_api_network_changes` | `/api/network/changes` | Every published record version across the Network after a position, oldest first, at most 100 a page: the company, the version, its digest and the previous one. No record body and no personal fact. A position older than the retention window is 410. Never cached. |
@@ -54,13 +54,13 @@ The contact block names Trooth developer support, developers@trooth.co and [troo
 
 ## The profile schema
 
-The body of `GET /api/network/profile` is `NetworkProfileV2`. Its canonical JSON Schema is published at `https://trooth.co/schemas/network-profile.v2.schema.json`, and the document embeds it with its `$defs` as the `NetworkProfileV2_*` components. It is a `oneOf` over two shapes: a not-found object whose only required field is `found: false`, and a found object. The other operations have their own component schemas beside it (search, batch, changes, the problem registry, the directory reads, the evidence rollup, suggestions, legal documents and the version stamp), and errors are RFC 9457 problem details.
+The body of `GET /api/company` is `NetworkProfileV2`. Its canonical JSON Schema is published at `https://trooth.co/schemas/network-profile.v2.schema.json`, and the document embeds it with its `$defs` as the `NetworkProfileV2_*` components. It is a `oneOf` over two shapes: a not-found object whose only required field is `found: false`, and a found object. The other operations have their own component schemas beside it (search, batch, changes, the problem registry, the directory reads, the evidence rollup, suggestions, legal documents and the version stamp), and errors are RFC 9457 problem details.
 
 The found object requires sixteen fields, among them `contractVersion`, `contractNote`, `contractOmissions`, `deprecation`, `canonicalUrl`, `updatedAt`, `witnessed`, `methodology`, `facts` and `conflicts`. Three of those are worth an integrator's attention:
 
 - `contractOmissions` is an explicit list of what the contract does *not* carry, sent in the response rather than left in documentation.
 - `methodology` states the reading cadence, the gap tolerance that defines an unbroken series, the retention period, the per-category freshness windows, and the coverage limits (what Trooth does not read). The document says a caller restating `witnessed` or `updatedAt` elsewhere must carry those limits with it, because neither field is a certification and neither is an audit opinion.
-- `contractVersion` is pinnable. `GET /api/network/profile` takes an optional `contract` query parameter; a version the deployment does not answer is refused with 400 rather than approximated. Additions do not move the version; a removal, a rename or a change of meaning does, and a new schema is published beside the old one.
+- `contractVersion` is pinnable. `GET /api/company` takes an optional `contract` query parameter; a version the deployment does not answer is refused with 400 rather than approximated. Additions do not move the version; a removal, a rename or a change of meaning does, and a new schema is published beside the old one.
 
 The schema's own description states what it refuses to allow: any field named `rating`, `rank`, `grade` or `confidence`, "because the contract carries none and a reader must not be able to find one."
 
