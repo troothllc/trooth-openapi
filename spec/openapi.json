@@ -4318,8 +4318,8 @@
     }
   },
   "x-counts": {
-    "paths": 13,
-    "operations": 13
+    "paths": 14,
+    "operations": 14
   },
   "paths": {
     "/api/mobile/directory/search": {
@@ -4542,10 +4542,134 @@
         }
       }
     },
+    "/api/company": {
+      "get": {
+        "summary": "One company's signed copy and witness facts",
+        "description": "Canonical public read-only endpoint for a company's signed Semanto copy and public facts, keyed by domain or Trooth slug, with the witness facts an agent or buyer's tool needs: `standing` (the witnessed state), `lastWitnessed` (freshness), `firstWitnessedAt` and the unbroken run of Trooth's own hourly readings (continuity), and `checksPassed` out of `checksRun` on the signed result (coverage). Continuity is never claimed older than Trooth's own record and stays null until two consecutive readings agree. Responds `{ found: false }` with 200 when no record is published, 400 when `q` is missing. Cached at the edge for 120 seconds. Every response carries a `methodology` object stating the reading cadence, gap tolerance, retention period, per-category freshness windows, and explicit coverage limits. `sectionCapabilities` links the section map. Limited to 600 requests a minute and 20,000 an hour per client network (an IPv4 address, or an IPv6 /64), counted across server instances; over either window the answer is 429 with Retry-After set to the seconds until that window resets. If the counting store fails, each instance counts alone at the same ceilings and the read is not refused. Readable cross-origin: the response carries Access-Control-Allow-Origin: * and never Access-Control-Allow-Credentials, so a browser on any site may read it without cookies.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Company domain (example.com) or Trooth slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contract",
+            "in": "query",
+            "required": false,
+            "description": "Pin the response contract version, here or in the Trooth-Contract request header (not both with different values, which is refused with 400). Omit for the current contract (2). A version this deployment does not answer is refused with 400 rather than approximated.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sections",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated categories to return facts from: identity, registration, hosting, pricing, pricing-add-ons, security, privacy, privacy-roles, recovery, ai-practices. Omit for all. An unknown name is refused with 400 and the valid list; a section's conflicts travel with its facts.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Facts per page, 1 to 200. With limit or after, a page carries up to 100 facts unless limit says otherwise; with neither, the response carries every fact in the selected sections.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The selection.next cursor from the previous page. Bound to the record version and requested sections; expires after 24 hours.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "get_api_company",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The company's signed record, or { found: false } when none is published. Which body is served is keyed by the Trooth-Contract response header: 2 (the default) is NetworkProfileV2, written to https://trooth.co/schemas/network-profile.v2.schema.json; 1 is NetworkProfileV1 (deprecated, served only when pinned until 2027-03-01).",
+            "headers": {
+              "Trooth-Contract": {
+                "description": "The contract that served this body: 2, or 1 for a caller that pinned it.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2"
+                  ]
+                }
+              },
+              "ETag": {
+                "description": "A weak tag of this representation; send it back in If-None-Match for a 304.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/NetworkProfileV2"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NetworkProfileV1"
+                    }
+                  ],
+                  "description": "NetworkProfileV2 when Trooth-Contract is 2, NetworkProfileV1 when it is 1."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The q parameter is missing, a contract version this deployment does not answer was requested, the query and the Trooth-Contract header asked for different contracts, a section name or limit could not be applied exactly, or an after cursor is malformed, stale or was issued for other sections.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the public read budget. Retry-After is the number of seconds until the window that refused resets.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Trooth could not read its own record on this load. Retry after the Retry-After interval; nothing is asserted about the company.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/network/profile": {
       "get": {
-        "summary": "One company's canonical profile and witness facts",
-        "description": "The canonical published profile for a company, keyed by domain or slug, with the witness facts a buyer's tool needs: the `standing` field (the witnessed state), lastWitnessed (freshness), firstWitnessedAt and the unbroken run of Trooth's own hourly readings (continuity), and checksPassed out of checksRun on the signed result (coverage: checks that read as expected, out of checks run). Continuity is never claimed older than Trooth's own record and stays null until two consecutive readings agree. Responds { found: false } with 200 when no profile is published, 400 when q is missing. Cached at the edge for 120 seconds. Every response carries a `methodology` object stating the reading cadence, the gap tolerance that defines an unbroken series, the retention period, the per-category freshness windows, and an explicit list of coverage limits - what Trooth does not read. A caller restating `witnessed` or `updatedAt` elsewhere must carry those limits with it: neither field is a certification nor an audit opinion. Only the witness statement is signed; the profile, its facts and the company's text are not (see `signing`). `sectionCapabilities` links the section map, which says which sections this record and the other projections carry. Limited to 600 requests a minute and 20,000 an hour per client network (an IPv4 address, or an IPv6 /64), counted across server instances; over either window the answer is 429 with Retry-After set to the seconds until that window resets. If the counting store fails, each instance counts alone at the same ceilings and the read is not refused. Readable cross-origin: the response carries Access-Control-Allow-Origin: * and never Access-Control-Allow-Credentials, so a browser on any site may read it without cookies.",
+        "deprecated": true,
+        "summary": "Backwards-compatible alias for GET /api/company",
+        "description": "Backwards-compatible alias for GET /api/company. New integrations should call GET /api/company?q=<domain>&contract=2. Responses from this legacy path include RFC 8594 Deprecation and Link (rel=\"successor-version\") headers pointing to /api/company. Limited to 600 requests a minute and 20,000 an hour per client network (an IPv4 address, or an IPv6 /64), counted across server instances; over either window the answer is 429 with Retry-After set to the seconds until that window resets. If the counting store fails, each instance counts alone at the same ceilings and the read is not refused. Readable cross-origin: the response carries Access-Control-Allow-Origin: * and never Access-Control-Allow-Credentials, so a browser on any site may read it without cookies.",
         "parameters": [
           {
             "name": "q",
